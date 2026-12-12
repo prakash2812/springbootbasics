@@ -68,6 +68,15 @@ public class StudentController {
         if (!isDeleted) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Student not found with id: " + id);
         }
-        return ResponseEntity.status(HttpStatus.OK).body("Student deleted successfully");
+        return ResponseEntity.status(HttpStatus.OK).body("Student " + id + " deleted successfully");
+    }
+
+    @PatchMapping("/soft-delete")
+    public ResponseEntity<String> softDeleteStudent(@RequestParam Long id){
+        boolean isSoftDeleted = studentService.softDeleteStudent(id);
+        if (!isSoftDeleted) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Student not found with id: " + id);
+        }
+        return ResponseEntity.status(HttpStatus.OK).body("Student " + id + " soft deleted successfully");
     }
 }

@@ -17,14 +17,15 @@ public class StudentService {
         this.studentRepository = studentRepository;
     }
     public Student createStudent(Student createStudentReq){
+        createStudentReq.setIsDeleted(false);
         return studentRepository.save(createStudentReq);
     }
     public List<Student> readStudents(){
-        List<Student> studentList = studentRepository.findAll();
+        List<Student> studentList = studentRepository.findByIsDeletedIsFalse();
         return studentList;
     }
     public Student readStudent(Long id) {
-        Optional<Student> getStudentById = studentRepository.findById(id);
+        Optional<Student> getStudentById = studentRepository.findByIdAndIsDeletedIsFalse(id);
         return getStudentById.orElse(null);
 
 //        if(getStudentById.isPresent()){
@@ -50,14 +51,14 @@ public class StudentService {
 //        return studentRepository.save(studentToUpdate);
 
 //        inline get and else case record as Student in that we need to set as per request params and then save it back to DB
-        Student existingStudent = studentRepository.findById(id).orElse(null);
+        Student existingStudent = studentRepository.findByIdAndIsDeletedIsFalse(id).orElse(null);
         if(existingStudent == null) return null;
         existingStudent.setAge(updateStudentReq.getAge());
         existingStudent.setEmail(updateStudentReq.getEmail());
         existingStudent.setName(updateStudentReq.getName());
         existingStudent.setRollNo(updateStudentReq.getRollNo());
         existingStudent.setSubject(updateStudentReq.getSubject());
-
+        existingStudent.setIsDeleted(false);
         return studentRepository.save(existingStudent);
     }
 
@@ -69,6 +70,15 @@ public class StudentService {
         boolean studentExists = studentRepository.existsById(id);
         if(!studentExists) return false;
         studentRepository.deleteById(id);
+        return true;
+    }
+
+    public Boolean softDeleteStudent(Long id){
+        Optional<Student> existingStudent = studentRepository.findByIdAndIsDeletedIsFalse(id);
+        if(existingStudent.isEmpty()) return false;
+        Student studentToSoftDelete = existingStudent.get();
+        studentToSoftDelete.setIsDeleted(true);
+        studentRepository.save(studentToSoftDelete);
         return true;
     }
 }

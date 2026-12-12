@@ -1,6 +1,7 @@
 package in.strike.SpringBootCurdDemo.entity;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 
 @Entity
@@ -8,6 +9,10 @@ public class Student {
 
 
     @Id
+    //incremental value will be generated for id when we create a new record in DB
+    @GeneratedValue(
+            strategy = jakarta.persistence.GenerationType.IDENTITY
+    )
     private Long id;
 
     private String name;
@@ -16,6 +21,8 @@ public class Student {
 
     private int rollNo;
     private String subject;
+
+    private Boolean isDeleted;
 
     public Long getId() {
         return id;
@@ -63,5 +70,13 @@ public class Student {
 
     public void setSubject(String subject) {
         this.subject = subject;
+    }
+
+    public Boolean getIsDeleted() {
+        return isDeleted;
+    }
+
+    public void setIsDeleted(Boolean isDeleted) {
+        this.isDeleted = isDeleted;
     }
 }
