@@ -42,7 +42,7 @@ public class UserServlet extends HttpServlet {
         String email = request.getParameter("email");
         String mobile = request.getParameter("mobile");
 
-        if(id <= 0 || name == null || email == null || mobile == null) {
+        if (id <= 0 || name == null || email == null || mobile == null) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             response.setContentType("application/json");
 
@@ -76,4 +76,51 @@ public class UserServlet extends HttpServlet {
             response.getWriter().write("{\"users\": " + usersToJson(userService.getAllUsers()) + "}");
         }
     }
+
+    @Override
+    public void doPut(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        int id = Integer.parseInt(request.getParameter("id"));
+        String name = request.getParameter("name");
+        String email = request.getParameter("email");
+        String mobile = request.getParameter("mobile");
+
+        if (id <= 0 || name == null || email == null || mobile == null) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            response.setContentType("application/json");
+
+            response.getWriter().write("{\"error\": \"Invalid input parameters\"}");
+            return;
+        }
+        // Create a new User object
+        User user = new User(id, name, email, mobile);
+        User updatedUser = userService.updateUser(id, user);
+        if (updatedUser == null) {
+            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            response.getWriter().write("{\"error\": \"User not found\"}");
+            return;
+        }
+        response.setStatus(HttpServletResponse.SC_OK);
+        response.getWriter().write("{\"message\": \"User updated successfully\"}");
+    }
+
+    public void doDelete(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        int id = Integer.parseInt(request.getParameter("id"));
+        if (id <= 0 || request.getParameter("id") == null) {
+            userService.deleteAllUsers();
+            response.setStatus(HttpServletResponse.SC_OK);
+            response.setContentType("application/json");
+
+            response.getWriter().write("{\"message\": \"All users deleted successfully\"}");
+            return;
+        }
+        boolean isDeleted = userService.deleteUserById(id);
+        if (isDeleted) {
+            response.setStatus(HttpServletResponse.SC_OK);
+            response.getWriter().write("{\"message\": \"User deleted successfully\"}");
+        } else {
+            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            response.getWriter().write("{\"error\": \"User not found\"}");
+        }
+    }
+
 }

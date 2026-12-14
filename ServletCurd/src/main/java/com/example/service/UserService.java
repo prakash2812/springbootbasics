@@ -26,4 +26,21 @@ public class UserService {
         return List.copyOf(userMap.values());
     }
 
+    public boolean deleteUserById(int id) {
+        return userMap.remove(id) != null;
+    }
+
+    public String deleteAllUsers() {
+        userMap.clear();
+        return "All users deleted successfully";
+    }
+
+    public User updateUser(int id, User userRequest) {
+        if (userMap.containsKey(id)) {
+            userMap.put(id, userRequest);
+            return userRequest;
+        }
+        return null;
+    }
+
 }
