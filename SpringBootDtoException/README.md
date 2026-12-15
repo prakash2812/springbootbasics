@@ -1,73 +1,112 @@
 # SpringBootDtoException
 
-An independent Spring Boot REST CRUD example for student records. It demonstrates request/response DTOs, DTO-to-entity mapping in a service, Spring Data JPA, and MySQL. The project is separate from the similarly named `SpringBootJPACurd/` example.
+A Spring Boot REST API for creating, reading, updating, and deleting student records. It demonstrates request/response DTOs, service-layer mapping between DTOs and JPA entities, request validation, and centralized exception handling.
 
-## Runtime flow
+## Features
+
+- CRUD endpoints for student records.
+- Separate request and response DTOs; the entity is not returned directly by the API.
+- Bean Validation for request data.
+- Soft-delete support; normal list and lookup operations omit soft-deleted students.
+- A `@RestControllerAdvice` maps not-found, duplicate-email, and validation exceptions to JSON responses.
+- Spring Data JPA with MySQL.
+
+## Application flow
 
 ```text
 HTTP client
-  -> Spring MVC / StudentController
-  -> StudentService (DTO/entity mapping and CRUD rules)
-  -> StudentRepository (Spring Data JPA)
+  -> StudentController
+  -> StudentService (business rules and DTO/entity mapping)
+  -> StudentRepository
   -> Student entity / Hibernate
-  -> MySQL Connector/J
-  -> MySQL: student_curd_db
+  -> MySQL
 ```
 
-## Where to find things
+## Project layout
 
 | Path | Responsibility |
 | --- | --- |
-| `src/main/java/in/strike/SpringBootCurdDemo/SpringBootCurdDemoApplication.java` | Spring Boot application entry point |
-| `src/main/java/in/strike/SpringBootCurdDemo/controller/StudentController.java` | REST routes and HTTP status handling |
-| `src/main/java/in/strike/SpringBootCurdDemo/dto/` | Request and response DTOs |
-| `src/main/java/in/strike/SpringBootCurdDemo/service/StudentService.java` | CRUD behavior and DTO/entity conversions |
-| `src/main/java/in/strike/SpringBootCurdDemo/repository/StudentRepository.java` | JPA repository and active-student queries |
-| `src/main/java/in/strike/SpringBootCurdDemo/entity/Student.java` | Persisted student fields |
-| `src/main/resources/application.properties` | Application and datasource defaults |
-| `pom.xml` | Java, Spring Boot, JPA, WebMVC, and MySQL dependencies |
+| `src/main/java/in/strike/SpringBootCurdDemo/SpringBootCurdDemoApplication.java` | Spring Boot entry point |
+| `src/main/java/in/strike/SpringBootCurdDemo/controller/StudentController.java` | REST routes and HTTP responses |
+| `src/main/java/in/strike/SpringBootCurdDemo/dto/` | Request, response, and error DTOs |
+| `src/main/java/in/strike/SpringBootCurdDemo/service/StudentService.java` | CRUD logic and DTO/entity mapping |
+| `src/main/java/in/strike/SpringBootCurdDemo/repository/StudentRepository.java` | Spring Data JPA queries |
+| `src/main/java/in/strike/SpringBootCurdDemo/entity/Student.java` | Persisted student model |
+| `src/main/java/in/strike/SpringBootCurdDemo/exception/` | Custom exceptions and global exception handler |
+| `src/main/resources/application.properties` | Application and datasource configuration |
+| `pom.xml` | Java, Spring Boot, and dependency configuration |
 
-## Endpoints
+## API
 
-Base path: `/app/students`
+Base URL: `http://localhost:8080/app/students`
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `POST` | `/create` | Create from `StudentCreateRequestDto`; returns `201 Created` |
-| `GET` | `/getAll` | List non-deleted students; returns `404` when the list is empty |
-| `GET` | `/get/{id}` | Get a non-deleted student by ID |
-| `PUT` | `/update/{id}` | Update an existing non-deleted student |
-| `DELETE` | `/delete/{id}` | Permanently delete a student |
-| `PATCH` | `/soft-delete?id={id}` | Mark a student deleted without removing its row |
+| Method | Path | Description | Success |
+| --- | --- | --- | --- |
+| `POST` | `/app/students` | Create a student | `201 Created` |
+| `GET` | `/app/students` | List students that are not soft-deleted | `200 OK` |
+| `GET` | `/app/students/{id}` | Get a student by ID, unless soft-deleted | `200 OK` |
+| `PUT` | `/app/students/{id}` | Update a student by ID | `200 OK` |
+| `DELETE` | `/app/students/{id}` | Permanently delete a student | `204 No Content` |
+| `PATCH` | `/app/students/soft-delete?id={id}` | Mark a student as deleted | `204 No Content` |
 
-The controller currently accepts the `Student` entity directly for `PUT /update/{id}`. The dedicated `StudentUpdateRequestDto` exists, but is not currently used by that route.
+An empty list request returns `200 OK` with `[]`. The API does not include the database ID in its student response DTOs.
 
-Despite the directory name, there is currently no custom exception type or global `@ControllerAdvice` handler. Not-found responses are handled in the controller for several routes; the missing-ID `GET` path should be reviewed because the service attempts to map the absent entity before the controller can return its intended `404`.
+### Create a student
+
+```sh
+curl -X POST http://localhost:8080/app/students \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "name": "Asha Kumar",
+    "email": "asha@example.com",
+    "age": 20,
+    "rollNo": 101,
+    "subject": "Computer Science"
+  }'
+```
+
+`name` must contain 2–50 characters, `email` must be a valid email address, `age` must be at least 18, and `rollNo` must be positive. The update request takes `name`, `age`, `rollNo`, and `subject`; `email` is not changed by the update endpoint.
+
+**Known validation issue:** The update DTO currently applies `@NotBlank` to the numeric `rollNo` field. `@NotBlank` is intended for strings and may cause validation to fail; use `@NotNull` with `@Positive` for this field.
+
+### Error responses
+
+The global exception handler returns `404 Not Found` for missing students, `409 Conflict` for duplicate email addresses, and `400 Bad Request` for request validation errors. Validation errors include a `fieldErrors` object. Error bodies also include a timestamp, status, message, error name, and request path.
 
 ## Run locally
 
-Requirements: JDK 21 and a local MySQL server. Create the database once:
+Requirements: JDK 21, Maven (or use the included wrapper), and a running MySQL server.
+
+Create the database:
 
 ```sql
 CREATE DATABASE student_curd_db;
 ```
 
-Override the datasource settings with your local credentials, then start the app:
+Configure the connection using environment variables rather than committing credentials:
 
 ```sh
 export SPRING_DATASOURCE_URL='jdbc:mysql://localhost:3306/student_curd_db?allowPublicKeyRetrieval=true&useSSL=false'
 export SPRING_DATASOURCE_USERNAME='root'
 export SPRING_DATASOURCE_PASSWORD='your-local-password'
+```
 
+Run the application:
+
+```sh
 ./mvnw spring-boot:run
 ```
 
-Run the current tests with:
+Run tests:
 
 ```sh
 ./mvnw test
 ```
 
-The existing test is a Spring application-context load test. Hibernate schema updates and SQL logging are enabled in the current properties; use suitable migration and logging settings before deploying beyond local development. Do not commit real database credentials.
+The current test loads the Spring application context, so MySQL must be available and configured when running it.
+
+## Configuration notes
+
+The current `application.properties` uses `spring.jpa.hibernate.ddl-auto=update`, which lets Hibernate create or adjust schema objects based on the entities without dropping existing tables. This is convenient during development; use a migration tool such as Flyway or Liquibase and a production-appropriate setting such as `validate` for deployed environments. SQL output and detailed error messages are also enabled in the current configuration; review these before production use.
 
 For the repository-wide project list and architecture overview, see the [root README](../README.md).
