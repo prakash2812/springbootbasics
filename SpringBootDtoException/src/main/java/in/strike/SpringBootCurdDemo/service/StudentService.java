@@ -2,6 +2,8 @@ package in.strike.SpringBootCurdDemo.service;
 
 import in.strike.SpringBootCurdDemo.dto.*;
 import in.strike.SpringBootCurdDemo.entity.Student;
+import in.strike.SpringBootCurdDemo.exception.DuplicateResourceException;
+import in.strike.SpringBootCurdDemo.exception.ResourceNotFoundException;
 import in.strike.SpringBootCurdDemo.repository.StudentRepository;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -83,8 +85,15 @@ public class StudentService {
         return studentUpdateResponseDto;
     }
 
+    private boolean emailExists(String email) {
+        return studentRepository.existsByEmail(email);
+    }
+
     public StudentCreateResponseDto createStudent(StudentCreateRequestDto createStudentReqDto){
         Student createStudentReq = convertToCreateEntity(createStudentReqDto);
+        if(emailExists(createStudentReq.getEmail())){
+            throw new DuplicateResourceException("Email already exists: " + createStudentReq.getEmail());
+        }
         Student savedStudent = studentRepository.save(createStudentReq);
         return convertToCreateDto(savedStudent, "Student created successfully");
     }
@@ -93,34 +102,27 @@ public class StudentService {
         return studentList.stream().map(student -> convertToGetDto(student, null)).collect(Collectors.toList());
     }
     public StudentGetResponseDto readStudent(Long id) {
-        Optional<Student> getStudentById = studentRepository.findByIdAndIsDeletedIsFalse(id);
-        Student student = getStudentById.orElse(null);
+        Student student = studentRepository.findByIdAndIsDeletedIsFalse(id).orElseThrow(() -> new ResourceNotFoundException("Student not found with id: " + id));
         return convertToGetDto(student, null);
     }
 
     public StudentUpdateResponseDto updateStudent(Long id, StudentUpdateRequestDto updateStudentReqDto){
 //        inline get and else case record as Student in that we need to set as per request params and then save it back to DB
-        Student existingStudent = studentRepository.findByIdAndIsDeletedIsFalse(id).orElse(null);
-        if(existingStudent == null) return null;
+        Student existingStudent = studentRepository.findByIdAndIsDeletedIsFalse(id).orElseThrow(() -> new ResourceNotFoundException("Student not found with id: " + id));
         Student existingUpdatedStudent =convertToUpdateEntity(existingStudent, updateStudentReqDto);
 
         Student updatedStudent = studentRepository.save(existingUpdatedStudent);
         return convertToUpdateDto(updatedStudent, "Student updated successfully");
     }
 
-    public Boolean deleteStudent(Long id){
-        boolean studentExists = studentRepository.existsById(id);
-        if(!studentExists) return false;
-        studentRepository.deleteById(id);
-        return true;
+    public void deleteStudent(Long id){
+        Student studentExists = studentRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Student not found with id: " + id));
+        studentRepository.delete(studentExists);
     }
 
-    public Boolean softDeleteStudent(Long id){
-        Optional<Student> existingStudent = studentRepository.findByIdAndIsDeletedIsFalse(id);
-        if(existingStudent.isEmpty()) return false;
-        Student studentToSoftDelete = existingStudent.get();
-        studentToSoftDelete.setIsDeleted(true);
-        studentRepository.save(studentToSoftDelete);
-        return true;
+    public void softDeleteStudent(Long id){
+        Student existingStudent = studentRepository.findByIdAndIsDeletedIsFalse(id).orElseThrow(() -> new ResourceNotFoundException("Student not found with id: " + id));
+        existingStudent.setIsDeleted(true);
+        studentRepository.save(existingStudent);
     }
 }

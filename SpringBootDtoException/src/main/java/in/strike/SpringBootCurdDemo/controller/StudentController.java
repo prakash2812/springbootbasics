@@ -20,54 +20,39 @@ public class StudentController {
         this.studentService = studentService;
     }
 
-    @PostMapping("/create")
+    @PostMapping
     public ResponseEntity<StudentCreateResponseDto> createStudent(@Valid @RequestBody StudentCreateRequestDto studentCreateRequestDto){
         StudentCreateResponseDto createStudent = studentService.createStudent(studentCreateRequestDto);
         return ResponseEntity.status(HttpStatus.CREATED).body(createStudent);
     }
 
-    @GetMapping("/getAll")
+    @GetMapping
     public ResponseEntity<List<StudentGetResponseDto>> readStudents(){
         List<StudentGetResponseDto> readStudents = studentService.readStudents();
-        if(readStudents.isEmpty()){
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
         return ResponseEntity.ok(readStudents);
     }
 
-    @GetMapping("/get/{id}")
+    @GetMapping("/{id}")
     public ResponseEntity<StudentGetResponseDto> readStudentById(@PathVariable Long id){
         StudentGetResponseDto readStudent = studentService.readStudent(id);
-        if(readStudent == null){
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
         return ResponseEntity.status(HttpStatus.OK).body(readStudent);
     }
 
-    @PutMapping("/update/{id}")
+    @PutMapping("/{id}")
     public ResponseEntity<StudentUpdateResponseDto> updateStudent(@PathVariable Long id, @Valid @RequestBody StudentUpdateRequestDto studentUpdateRequestDto){
         StudentUpdateResponseDto updateResp = studentService.updateStudent(id, studentUpdateRequestDto);
-        if(updateResp == null){
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
         return ResponseEntity.status(HttpStatus.OK).body(updateResp);
     }
 
-    @DeleteMapping("/delete/{id}")
+    @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteStudent(@PathVariable Long id){
-        boolean isDeleted = studentService.deleteStudent(id);
-        if (!isDeleted) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Student not found with id: " + id);
-        }
-        return ResponseEntity.status(HttpStatus.OK).body("Student " + id + " deleted successfully");
+        studentService.deleteStudent(id);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
     @PatchMapping("/soft-delete")
     public ResponseEntity<String> softDeleteStudent(@RequestParam Long id){
-        boolean isSoftDeleted = studentService.softDeleteStudent(id);
-        if (!isSoftDeleted) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Student not found with id: " + id);
-        }
-        return ResponseEntity.status(HttpStatus.OK).body("Student " + id + " soft deleted successfully");
+        studentService.softDeleteStudent(id);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 }

@@ -16,7 +16,7 @@ public class StudentCreateRequestDto {
     @Min(value = 18, message = "age must be >= 18")
     private Integer age;
 
-    @NotBlank(message = "Roll number cannot be null/empty or blank")
+    @NotNull(message = "Roll number cannot be null/empty or blank")
     @Positive
     private Integer rollNo;
 
