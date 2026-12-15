@@ -3,6 +3,7 @@ package in.strike.SpringBootCurdDemo.controller;
 import in.strike.SpringBootCurdDemo.dto.*;
 import in.strike.SpringBootCurdDemo.entity.Student;
 import in.strike.SpringBootCurdDemo.service.StudentService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -20,7 +21,7 @@ public class StudentController {
     }
 
     @PostMapping("/create")
-    public ResponseEntity<StudentCreateResponseDto> createStudent(@RequestBody StudentCreateRequestDto studentCreateRequestDto){
+    public ResponseEntity<StudentCreateResponseDto> createStudent(@Valid @RequestBody StudentCreateRequestDto studentCreateRequestDto){
         StudentCreateResponseDto createStudent = studentService.createStudent(studentCreateRequestDto);
         return ResponseEntity.status(HttpStatus.CREATED).body(createStudent);
     }
@@ -44,7 +45,7 @@ public class StudentController {
     }
 
     @PutMapping("/update/{id}")
-    public ResponseEntity<StudentUpdateResponseDto> updateStudent(@PathVariable Long id, @RequestBody StudentUpdateRequestDto studentUpdateRequestDto){
+    public ResponseEntity<StudentUpdateResponseDto> updateStudent(@PathVariable Long id, @Valid @RequestBody StudentUpdateRequestDto studentUpdateRequestDto){
         StudentUpdateResponseDto updateResp = studentService.updateStudent(id, studentUpdateRequestDto);
         if(updateResp == null){
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
@@ -52,18 +53,8 @@ public class StudentController {
         return ResponseEntity.status(HttpStatus.OK).body(updateResp);
     }
 
-    public void patchStudent(){
-
-    }
     @DeleteMapping("/delete/{id}")
     public ResponseEntity<String> deleteStudent(@PathVariable Long id){
-        // Implementation for deleting student
-//        Student deleteStudent = studentService.deteleStudent(id);
-//        if(deleteStudent == null){
-//            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-//        }
-//        return ResponseEntity.status(HttpStatus.OK).body(deleteStudent);
-
         boolean isDeleted = studentService.deleteStudent(id);
         if (!isDeleted) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Student not found with id: " + id);

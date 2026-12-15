@@ -1,10 +1,26 @@
 package in.strike.SpringBootCurdDemo.dto;
 
+import jakarta.validation.constraints.*;
+
 public class StudentCreateRequestDto {
+    @NotBlank(message = "name cannot be null/empty or blank")
+    @Size(min = 2, max = 50, message = "size must be between 2 and 50 characters")
     private String name;
+
+    @NotNull(message= "Email cannot be null/empty")
+    @Email(message = "Email must be a valid email address")
     private String email;
-    private int age;
-    private int rollNo;
+
+    @Positive
+    @NotNull(message = "age is required")
+    @Min(value = 18, message = "age must be >= 18")
+    private Integer age;
+
+    @NotBlank(message = "Roll number cannot be null/empty or blank")
+    @Positive
+    private Integer rollNo;
+
+    @NotBlank(message = "Subject cannot be null/empty or blank")
     private String subject;
 
     // Getters and setters
